@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Muzzle Velocity Calculator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --up: #22c55e;
+      --down: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 76px;
+    }
+
+    header {
+      background: #020617;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--surface-2);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--primary);
+    }
+
+    .badge-offline {
+      font-size: 11px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--up);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .container {
+      padding: 12px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 8px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Gun Cards */
+    .gun-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--surface-2);
+    }
+
+    .gun-name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .trend-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .trend-up {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--up);
+    }
+
+    .trend-down {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--down);
+    }
+
+    .trend-flat {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-row label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    input[type="date"],
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .rds-input {
+      width: 110px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Gun Selector Pills */
+    .gun-pills {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--primary);
+      color: #020617;
+      border-color: var(--primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 9px 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--surface-2);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    th:first-child {
+      background: #0f172a;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .val-pos { color: var(--up); font-weight: 700; }
+    .val-neg { color: var(--down); font-weight: 700; }
+    .val-new { color: var(--primary); font-weight: 700; }
+
+    /* Forms & Buttons */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #020617;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--down);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 13px;
+      border-radius: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .log-meta {
+      font-size: 13px;
+    }
+
+    .log-meta small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .log-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .log-rds {
+      min-width: 32px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .charge-input {
+      width: 78px;
+      padding: 5px 6px;
+      font-size: 12.5px;
+      text-align: right;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: #020617;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #020617;
+      border-top: 1px solid var(--surface-2);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      border-top: 2px solid var(--primary);
+    }
+
+    .nav-icon {
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Muzzle Velocity Calculator</h1>
+    <span class="badge-offline">100% OFFLINE</span>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: GUNS & MV -->
+    <section id="tab-guns" class="tab-panel active">
+      <div class="section-title">Guns &amp; MV Status (Gun 1 – 6)</div>
+      <div id="guns-container" class="gun-grid"></div>
+    </section>
+
+    <!-- TAB 2: NEW MV (m/s) -->
+    <section id="tab-newmv" class="tab-panel">
+      <div class="section-title">Select Gun</div>
+      <div id="gun-pills" class="gun-pills"></div>
+
+      <div class="section-title" id="selected-gun-title">Gun 1 — Charge-wise New MV (m/s)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge</th>
+              <th>Type</th>
+              <th>Std MV</th>
+              <th>MV%</th>
+              <th>&plusmn; Chg (m/s)</th>
+              <th>New MV (m/s)</th>
+            </tr>
+          </thead>
+          <tbody id="single-gun-mv-body"></tbody>
+        </table>
+      </div>
+
+      <div class="section-title">All 6 Guns — Summary Matrix (New MV m/s)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge</th>
+              <th>Gun 1</th>
+              <th>Gun 2</th>
+              <th>Gun 3</th>
+              <th>Gun 4</th>
+              <th>Gun 5</th>
+              <th>Gun 6</th>
+            </tr>
+          </thead>
+          <tbody id="summary-matrix-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: FIRING LOG -->
+    <section id="tab-log" class="tab-panel">
+      <div class="section-title">Add Firing Log Entry</div>
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="form-grid">
+          <input type="date" id="log-date" />
+          <select id="log-gun">
+            <option value="0">Gun 1</option>
+            <option value="1">Gun 2</option>
+            <option value="2">Gun 3</option>
+            <option value="3">Gun 4</option>
+            <option value="4">Gun 5</option>
+            <option value="5">Gun 6</option>
+          </select>
+          <select id="log-charge"></select>
+          <input type="number" id="log-rds" min="1" value="1" placeholder="Rounds" />
+        </div>
+        <button class="btn" style="width: 100%;" onclick="addLogEntry()">+ Add Rounds to Log</button>
+      </div>
+
+      <div class="section-title">Date-wise Firing Log</div>
+      <div id="log-list"></div>
+    </section>
+
+    <!-- TAB 4: CHARGE DATA -->
+    <section id="tab-charges" class="tab-panel">
+      <div class="section-title">Standard Charge Data (Editable)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge</th>
+              <th>Type</th>
+              <th>Std MV (m/s)</th>
+              <th>EFC Factor</th>
+            </tr>
+          </thead>
+          <tbody id="charge-data-body"></tbody>
+        </table>
+      </div>
+      <div class="actions-row">
+        <button class="btn" style="flex: 1;" onclick="saveChargeData()">Save Charge Data</button>
+        <button class="btn btn-danger" onclick="resetAllData()">Reset Defaults</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">Saved Offline</div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('guns', this)">
+      <span class="nav-icon">&#9881;</span>
+      <span>Guns &amp; MV</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('newmv', this)">
+      <span class="nav-icon">&#9889;</span>
+      <span>New MV</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('log', this)">
+      <span class="nav-icon">&#128221;</span>
+      <span>Firing Log</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('charges', this)">
+      <span class="nav-icon">&#128202;</span>
+      <span>Charge Data</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "mv_calc_offline_v1";
+
+    const DEFAULT_CHARGES = [
+      { id: "c1", name: "Chg 1", type: "Reduced", stdMV: 210.0, efcFactor: 0.10 },
+      { id: "c2", name: "Chg 2", type: "Reduced", stdMV: 265.0, efcFactor: 0.20 },
+      { id: "c3", name: "Chg 3", type: "Reduced", stdMV: 330.0, efcFactor: 0.35 },
+      { id: "c4", name: "Chg 4", type: "Reduced", stdMV: 410.0, efcFactor: 0.55 },
+      { id: "c5", name: "Chg 5", type: "Full",    stdMV: 525.0, efcFactor: 0.80 },
+      { id: "c6", name: "Chg 6", type: "Full",    stdMV: 650.0, efcFactor: 1.00 },
+      { id: "c7", name: "Chg 7", type: "Full",    stdMV: 785.0, efcFactor: 1.25 }
+    ];
+
+    const DEFAULT_STATE = {
+      guns: [
+        { id: 0, name: "Gun 1", manualRds: 0, prevEfc: 0 },
+        { id: 1, name: "Gun 2", manualRds: 0, prevEfc: 0 },
+        { id: 2, name: "Gun 3", manualRds: 0, prevEfc: 0 },
+        { id: 3, name: "Gun 4", manualRds: 0, prevEfc: 0 },
+        { id: 4, name: "Gun 5", manualRds: 0, prevEfc: 0 },
+        { id: 5, name: "Gun 6", manualRds: 0, prevEfc: 0 }
+      ],
+      charges: JSON.parse(JSON.stringify(DEFAULT_CHARGES)),
+      logs: []
+    };
+
+    let state = loadState();
+    let selectedGunIndex = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.guns) && Array.isArray(parsed.charges)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState(showMsg = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showMsg) showToast("Saved Offline");
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 1600);
+    }
+
+    // Calculate Gun Metrics (EFC, MV% Full, MV% Reduced, Trend)
+    function getGunMetrics(gunIdx) {
+      const gun = state.guns[gunIdx];
+      let logRds = 0;
+      let logEfc = 0;
+
+      state.logs.forEach(entry => {
+        if (entry.gunIdx === gunIdx) {
+          const chg = state.charges.find(c => c.id === entry.chargeId);
+          const factor = chg ? chg.efcFactor : 1;
+          logRds += entry.rds;
+          logEfc += entry.rds * factor;
+        }
+      });
+
+      const totalRds = (parseFloat(gun.manualRds) || 0) + logRds;
+      // Manual rounds use default 0.75 EFC factor; log rounds use exact charge EFC factor
+      const totalEfc = ((parseFloat(gun.manualRds) || 0) * 0.75) + logEfc;
+
+      // Wear model: MV% drops as EFC increases (Full charges lose ~0.0025% per EFC, Reduced ~0.0018% per EFC)
+      const mvPctFull = -(totalEfc * 0.0025);
+      const mvPctReduced = -(totalEfc * 0.0018);
+
+      let trend = "flat";
+      if (totalEfc > gun.prevEfc) trend = "down";      // More wear => MV decreasing
+      else if (totalEfc < gun.prevEfc) trend = "up";   // Less wear => MV increasing
+
+      return {
+        totalRds,
+        totalEfc,
+        mvPctFull,
+        mvPctReduced,
+        trend
+      };
+    }
+
+    // Build Guns & MV Cards ONCE so inputs never lose focus/keyboard
+    function initGunsTab() {
+      const container = document.getElementById("guns-container");
+      container.innerHTML = "";
+
+      state.guns.forEach((gun, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="gun-name">${gun.name}</span>
+            <span id="gun-trend-${idx}" class="trend-badge trend-flat">&#9679; Stable</span>
+          </div>
+          <div class="input-row">
+            <label for="gun-rds-${idx}">Total Rds Fired (Base)</label>
+            <input
+              type="number"
+              id="gun-rds-${idx}"
+              class="rds-input"
+              min="0"
+              step="1"
+              value="${gun.manualRds}"
+              inputmode="numeric"
+            />
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Total EFC</div>
+              <div class="stat-val" id="gun-efc-${idx}">0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">MV% (Full)</div>
+              <div class="stat-val" id="gun-mvf-${idx}">0.00%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">MV% (Red)</div>
+              <div class="stat-val" id="gun-mvr-${idx}">0.00%</div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+
+        const inputEl = document.getElementById(`gun-rds-${idx}`);
+        inputEl.addEventListener("input", (e) => {
+          const prevMetrics = getGunMetrics(idx);
+          state.guns[idx].prevEfc = prevMetrics.totalEfc;
+          const val = parseFloat(e.target.value);
+          state.guns[idx].manualRds = isNaN(val) || val < 0 ? 0 : val;
+          saveState(false);
+          updateGunCardDisplay(idx);
+          renderNewMVTab();
+        });
+      });
+
+      updateAllGunCards();
+    }
+
+    function updateGunCardDisplay(idx) {
+      const m = getGunMetrics(idx);
+      document.getElementById(`gun-efc-${idx}`).textContent = m.totalEfc.toFixed(2);
+      document.getElementById(`gun-mvf-${idx}`).textContent = `${m.mvPctFull.toFixed(2)}%`;
+      document.getElementById(`gun-mvr-${idx}`).textContent = `${m.mvPctReduced.toFixed(2)}%`;
+
+      const trendEl = document.getElementById(`gun-trend-${idx}`);
+      if (m.trend === "up") {
+        trendEl.className = "trend-badge trend-up";
+        trendEl.innerHTML = "&#9650; बढ़ रहा है";
+      } else if (m.trend === "down") {
+        trendEl.className = "trend-badge trend-down";
+        trendEl.innerHTML = "&#9660; घट रहा है";
+      } else {
+        trendEl.className = "trend-badge trend-flat";
+        trendEl.innerHTML = "&#9679; Stable";
+      }
+    }
+
+    function updateAllGunCards() {
+      state.guns.forEach((_, idx) => updateGunCardDisplay(idx));
+    }
+
+    // TAB 2: New MV (m/s) & Summary Matrix
+    function renderGunPills() {
+      const pills = document.getElementById("gun-pills");
+      pills.innerHTML = "";
+      state.guns.forEach((gun, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `pill-btn ${idx === selectedGunIndex ? "active" : ""}`;
+        btn.textContent = `G${idx + 1}`;
+        btn.onclick = () => {
+          selectedGunIndex = idx;
+          renderGunPills();
+          renderNewMVTab();
+        };
+        pills.appendChild(btn);
+      });
+    }
+
+    function renderNewMVTab() {
+      const gun = state.guns[selectedGunIndex];
+      const m = getGunMetrics(selectedGunIndex);
+      document.getElementById("selected-gun-title").textContent =
+        `${gun.name} — Charge-wise New MV (Total EFC: ${m.totalEfc.toFixed(2)})`;
+
+      const singleBody = document.getElementById("single-gun-mv-body");
+      singleBody.innerHTML = "";
+
+      state.charges.forEach(chg => {
+        const pct = chg.type === "Full" ? m.mvPctFull : m.mvPctReduced;
+        const delta = chg.stdMV * (pct / 100);
+        const newMV = chg.stdMV + delta;
+        const deltaClass = delta > 0 ? "val-pos" : delta < 0 ? "val-neg" : "";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${chg.name}</strong></td>
+          <td>${chg.type}</td>
+          <td>${chg.stdMV.toFixed(1)}</td>
+          <td class="${deltaClass}">${pct.toFixed(2)}%</td>
+          <td class="${deltaClass}">${delta >= 0 ? "+" : ""}${delta.toFixed(2)}</td>
+          <td class="val-new">${newMV.toFixed(2)}</td>
+        `;
+        singleBody.appendChild(tr);
+      });
+
+      // Summary Matrix for all 6 Guns
+      const matrixBody = document.getElementById("summary-matrix-body");
+      matrixBody.innerHTML = "";
+      const allMetrics = state.guns.map((_, idx) => getGunMetrics(idx));
+
+      state.charges.forEach(chg => {
+        let cells = `<td><strong>${chg.name}</strong></td>`;
+        allMetrics.forEach(gm => {
+          const pct = chg.type === "Full" ? gm.mvPctFull : gm.mvPctReduced;
+          const newMV = chg.stdMV + (chg.stdMV * (pct / 100));
+          cells += `<td class="val-new">${newMV.toFixed(1)}</td>`;
+        });
+        const tr = document.createElement("tr");
+        tr.innerHTML = cells;
+        matrixBody.appendChild(tr);
+      });
+    }
+
+    // TAB 3: Firing Log
+    function populateLogChargeDropdown() {
+      const sel = document.getElementById("log-charge");
+      sel.innerHTML = "";
+      state.charges.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.type})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function addLogEntry() {
+      const date = document.getElementById("log-date").value || new Date().toISOString().slice(0, 10);
+      const gunIdx = parseInt(document.getElementById("log-gun").value, 10);
+      const chargeId = document.getElementById("log-charge").value;
+      const rds = parseInt(document.getElementById("log-rds").value, 10) || 1;
+
+      const prevEfc = getGunMetrics(gunIdx).totalEfc;
+      state.guns[gunIdx].prevEfc = prevEfc;
+
+      const existing = state.logs.find(l => l.date === date && l.gunIdx === gunIdx && l.chargeId === chargeId);
+      if (existing) {
+        existing.rds += rds;
+      } else {
+        state.logs.unshift({ id: Date.now(), date, gunIdx, chargeId, rds });
+      }
+
+      saveState(true);
+      updateGunCardDisplay(gunIdx);
+      renderNewMVTab();
+      renderLogList();
+    }
+
+    function adjustLogRds(logId, delta) {
+      const idx = state.logs.findIndex(l => l.id === logId);
+      if (idx === -1) return;
+
+      const entry = state.logs[idx];
+      state.guns[entry.gunIdx].prevEfc = getGunMetrics(entry.gunIdx).totalEfc;
+      entry.rds += delta;
+
+      if (entry.rds <= 0) {
+        state.logs.splice(idx, 1);
+      }
+
+      saveState(false);
+      updateGunCardDisplay(entry.gunIdx);
+      renderNewMVTab();
+      renderLogList();
+    }
+
+    function renderLogList() {
+      const list = document.getElementById("log-list");
+      list.innerHTML = "";
+
+      if (state.logs.length === 0) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">No firing log entries yet.</div>`;
+        return;
+      }
+
+      state.logs.forEach(entry => {
+        const chg = state.charges.find(c => c.id === entry.chargeId);
+        const chgName = chg ? chg.name : entry.chargeId;
+        const item = document.createElement("div");
+        item.className = "log-item";
+        item.innerHTML = `
+          <div class="log-meta">
+            <strong>${state.guns[entry.gunIdx].name} — ${chgName}</strong>
+            <small>Date: ${entry.date}</small>
+          </div>
+          <div class="log-controls">
+            <button class="btn btn-secondary btn-sm" onclick="adjustLogRds(${entry.id}, -1)">&minus;</button>
+            <span class="log-rds">${entry.rds}</span>
+            <button class="btn btn-sm" onclick="adjustLogRds(${entry.id}, 1)">+</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    // TAB 4: Charge Data
+    function renderChargeDataTab() {
+      const tbody = document.getElementById("charge-data-body");
+      tbody.innerHTML = "";
+
+      state.charges.forEach((chg, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${chg.name}</strong></td>
+          <td>
+            <select id="chg-type-${idx}" style="padding:4px 6px;font-size:12px;">
+              <option value="Reduced" ${chg.type === "Reduced" ? "selected" : ""}>Reduced</option>
+              <option value="Full" ${chg.type === "Full" ? "selected" : ""}>Full</option>
+            </select>
+          </td>
+          <td>
+            <input type="number" step="0.1" id="chg-mv-${idx}" class="charge-input" value="${chg.stdMV}" />
+          </td>
+          <td>
+            <input type="number" step="0.05" id="chg-efc-${idx}" class="charge-input" value="${chg.efcFactor}" />
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function saveChargeData() {
+      state.charges.forEach((chg, idx) => {
+        const mvVal = parseFloat(document.getElementById(`chg-mv-${idx}`).value);
+        const efcVal = parseFloat(document.getElementById(`chg-efc-${idx}`).value);
+        const typeVal = document.getElementById(`chg-type-${idx}`).value;
+
+        if (!isNaN(mvVal) && mvVal > 0) chg.stdMV = mvVal;
+        if (!isNaN(efcVal) && efcVal >= 0) chg.efcFactor = efcVal;
+        chg.type = typeVal;
+      });
+
+      saveState(true);
+      updateAllGunCards();
+      renderNewMVTab();
+      populateLogChargeDropdown();
+      renderLogList();
+    }
+
+    function resetAllData() {
+      if (!confirm("Reset all guns, logs, and charge data to defaults?")) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState(true);
+      initGunsTab();
+      renderGunPills();
+      renderNewMVTab();
+      populateLogChargeDropdown();
+      renderLogList();
+      renderChargeDataTab();
+    }
+
+    // Tab Switcher
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+      btnEl.classList.add("active");
+    }
+
+    // Initialize App
+    (function init() {
+      document.getElementById("log-date").value = new Date().toISOString().slice(0, 10);
+      initGunsTab();
+      renderGunPills();
+      renderNewMVTab();
+      populateLogChargeDropdown();
+      renderLogList();
+      renderChargeDataTab();
+    })();
+  </script>
+</body>
+</html>
