@@ -25,6 +25,7 @@ jobs:
 
       - name: Install Dependencies & Sync Android
         run: |
+          rm -rf node_modules
           npm install
           npx cap sync android
 
